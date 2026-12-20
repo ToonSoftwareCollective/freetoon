@@ -217,10 +217,13 @@ if [ "$ACTION" = "uninstall" ]; then
         fi
     done
 
-    # 3b. Drop marketplace integration rows: every active row whose command runs
-    #     from /mnt/data/integrations/. drop_safe only removes a row if it really
-    #     points there, so stock rows can never be hit.
-    INTEG_DIR="/mnt/data/integrations/"
+    # 3b. Drop marketplace integration rows: every active row that contains
+    #     /mnt/data/integrations. No trailing slash: since FreeToon 1.0.21 (#79) a
+    #     row runs "/bin/sh /mnt/data/integrations-install.sh run <app>", before
+    #     that "/mnt/data/integrations/<app>/..."; the old pattern with the slash
+    #     missed the new rows, which stayed behind after an uninstall. drop_safe
+    #     only removes a row that really contains it, so stock rows are never hit.
+    INTEG_DIR="/mnt/data/integrations"
     for _id in $(grep -v '^#' /etc/inittab 2>/dev/null | grep -F "$INTEG_DIR" | cut -d: -f1); do
         [ -n "$_id" ] || continue
         log "Removing integration row ${_id} from /etc/inittab..."
@@ -232,6 +235,7 @@ if [ "$ACTION" = "uninstall" ]; then
     kill_cmdline /mnt/data/ui_launcher.sh
     kill_cmdline /mnt/data/toon_wasm_host.sh
     kill_cmdline /mnt/data/integrations/
+    kill_cmdline "integrations-install.sh run"
     kill_name toonui x11vnc wastefetch quby_bridge p1bridge
     umount -l /dev/ttymxc0 2>/dev/null || true
     _w=0
@@ -289,7 +293,7 @@ if [ "$ACTION" = "uninstall" ]; then
 
     # 7b. Remove marketplace integrations, but only if none of their inittab rows
     #     are left (otherwise init would respawn-loop on a deleted binary).
-    if grep -v '^#' /etc/inittab 2>/dev/null | grep -qF "/mnt/data/integrations/"; then
+    if grep -v '^#' /etc/inittab 2>/dev/null | grep -qF "$INTEG_DIR"; then
         log "WARNING: some integration inittab rows could not be removed; keeping /mnt/data/integrations."
     elif [ -d /mnt/data/integrations ]; then
         log "Removing marketplace integrations..."

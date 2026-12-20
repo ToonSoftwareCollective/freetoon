@@ -1,3 +1,7 @@
+1.0.10
+- uninstall also removes the inittab rows of Marketplace apps installed with FreeToon 1.0.21 or newer ("/bin/sh /mnt/data/integrations-install.sh run <app>"); they stayed behind, and init kept restarting a script that had been deleted
+- inittab edits squeeze runs of empty lines to one (through the latest inittab_edit.sh)
+
 1.0.9
 - fix: on Toons with setsid the Freetoon installation script stopped straight away
 
